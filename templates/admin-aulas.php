@@ -219,6 +219,7 @@ $ap_etapas = Area_Profesores_Cursos::get_etapas();
             <p><?php esc_html_e('Para que Secretaría cree con un clic la cuenta del colegio de cada familia nueva (pestaña «Nuevas familias»), conecta una vez la cuenta que tiene el rol «Alta de familias» en Google Admin. Nadie más necesita su contraseña.', 'area-profesores'); ?></p>
             <ol class="ap-google-steps">
                 <li><?php esc_html_e('En Google Admin, la cuenta (p. ej. areaprofesores@) tiene un rol con: Usuarios › Leer, Crear, Cambiar contraseña y Forzar el cambio de contraseña, y Unidades organizativas › Leer, asignado solo a la unidad de las familias.', 'area-profesores'); ?></li>
+                <li><?php esc_html_e('Para meter las cuentas nuevas en el grupo de familias, esa cuenta tiene también un rol con Grupos › Leer y Actualizar (o es administradora del propio grupo).', 'area-profesores'); ?></li>
                 <li><?php esc_html_e('En Google Cloud, en el mismo proyecto que la conexión de Google Chat, está habilitada la «Admin SDK API» y la pantalla de consentimiento es de tipo «Interno».', 'area-profesores'); ?></li>
             </ol>
             <?php if ($ap_gf_ok) : ?>
@@ -234,6 +235,14 @@ $ap_etapas = Area_Profesores_Cursos::get_etapas();
                         <th scope="row"><label for="ap-gf-ou"><?php esc_html_e('Unidad organizativa', 'area-profesores'); ?></label></th>
                         <td><input type="text" id="ap-gf-ou" name="ou" class="regular-text code" value="<?php echo esc_attr($ap_gf['ou']); ?>">
                             <p class="description"><?php esc_html_e('Donde se crean las cuentas, tal cual sale en Google Admin (mayúsculas incluidas). Ej.: /MADRID/Familias', 'area-profesores'); ?></p></td>
+                    </tr>
+                    <tr>
+                        <th scope="row"><label for="ap-gf-grupo"><?php esc_html_e('Grupo de familias', 'area-profesores'); ?></label></th>
+                        <td><input type="email" id="ap-gf-grupo" name="grupo" class="regular-text code" value="<?php echo esc_attr($ap_gf['grupo']); ?>">
+                            <p class="description"><?php esc_html_e('Cada cuenta nueva se añade a este grupo de Google. Vacío = no se añade a ninguno.', 'area-profesores'); ?></p>
+                            <?php if ($ap_gf_ok && $ap_gf['grupo'] !== '' && !Area_Profesores_Google::puede_grupo()) : ?>
+                                <div class="notice notice-warning inline"><p><?php esc_html_e('Falta el permiso para el grupo: pulsa «Volver a conectar» (abajo) con la misma cuenta y acepta el permiso nuevo.', 'area-profesores'); ?></p></div>
+                            <?php endif; ?></td>
                     </tr>
                     <tr>
                         <th scope="row"><?php esc_html_e('Al aprobar una solicitud', 'area-profesores'); ?></th>

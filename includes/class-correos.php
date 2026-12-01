@@ -336,7 +336,7 @@ Colegio Casa de la Virgen", 'area-profesores'),
                 'cuentas' => array(),
                 'grupo'   => __('Nuevas familias', 'area-profesores'),
                 'asunto'  => __('Matrícula {referencia}: podéis venir a firmar', 'area-profesores'),
-                'cuerpo'  => __("Hola:\n\nHemos revisado vuestra solicitud de matrícula ({referencia}) para el curso {curso_escolar}:\n\n{alumnos}\n\nYa podéis pasar por Secretaría para firmar la ficha de matrícula y la orden de domiciliación. Tienen que firmar los dos padres o tutores legales.\n\nTraed, por favor, los originales de:\n- Libro de familia o partida de nacimiento.\n- DNI, NIE o pasaporte de los padres o tutores.\n- El importe de la matrícula, si corresponde.\n\nEse día os entregaremos también la cuenta del colegio para entrar en el Área de Familias.\n\nUn saludo,\nSecretaría del Colegio Casa de la Virgen", 'area-profesores'),
+                'cuerpo'  => __("Hola:\n\nHemos revisado vuestra solicitud de matrícula ({referencia}) para el curso {curso_escolar}:\n\n{alumnos}\n\nYa podéis pasar por Secretaría para firmar la ficha de matrícula y la orden de domiciliación. Tienen que firmar los dos padres o tutores legales.\n\nTraed, por favor, los originales de:\n- Libro de familia o partida de nacimiento.\n- DNI, NIE o pasaporte de los padres o tutores.\n- Certificado de empadronamiento.\n- El importe de la matrícula, si corresponde.\n\nEse día os entregaremos también la cuenta del colegio para entrar en el Área de Familias.\n\nUn saludo,\nSecretaría del Colegio Casa de la Virgen", 'area-profesores'),
                 'boton'   => '',
                 'vars'    => array('referencia' => __('referencia', 'area-profesores'), 'curso_escolar' => __('curso escolar', 'area-profesores'), 'familia' => __('apellidos de la familia', 'area-profesores'), 'alumnos' => __('alumnos y curso', 'area-profesores')),
                 'ejemplo' => array('referencia' => 'NF-0012', 'curso_escolar' => '2027/2028', 'familia' => 'Vegas Álvarez', 'alumnos' => '- Lucía Vegas Álvarez (3 años)'),
@@ -359,6 +359,17 @@ Colegio Casa de la Virgen", 'area-profesores'),
     /**
      * Saved settings of an e-mail merged with its defaults.
      */
+    /**
+     * Default texts of earlier versions: an e-mail saved with one of them unchanged
+     * takes the current default (e.g. a new document added to the list).
+     */
+    private static function cuerpos_antiguos($key) {
+        $v = array(
+            'matricula_aprobada' => array(__("Hola:\n\nHemos revisado vuestra solicitud de matrícula ({referencia}) para el curso {curso_escolar}:\n\n{alumnos}\n\nYa podéis pasar por Secretaría para firmar la ficha de matrícula y la orden de domiciliación. Tienen que firmar los dos padres o tutores legales.\n\nTraed, por favor, los originales de:\n- Libro de familia o partida de nacimiento.\n- DNI, NIE o pasaporte de los padres o tutores.\n- El importe de la matrícula, si corresponde.\n\nEse día os entregaremos también la cuenta del colegio para entrar en el Área de Familias.\n\nUn saludo,\nSecretaría del Colegio Casa de la Virgen", 'area-profesores')),
+        );
+        return isset($v[$key]) ? $v[$key] : array();
+    }
+
     public static function get($key) {
         $defs = self::definiciones();
         $d = $defs[$key];
@@ -367,7 +378,7 @@ Colegio Casa de la Virgen", 'area-profesores'),
         return array(
             'activo'     => isset($s['activo']) ? (bool) $s['activo'] : true,
             'asunto'     => isset($s['asunto']) && $s['asunto'] !== '' ? $s['asunto'] : $d['asunto'],
-            'cuerpo'     => isset($s['cuerpo']) && $s['cuerpo'] !== '' ? $s['cuerpo'] : $d['cuerpo'],
+            'cuerpo'     => isset($s['cuerpo']) && $s['cuerpo'] !== '' && !in_array($s['cuerpo'], self::cuerpos_antiguos($key), true) ? $s['cuerpo'] : $d['cuerpo'],
             'extra'      => isset($s['extra']) ? $s['extra'] : '',
             'tutores'    => isset($s['tutores']) ? (bool) $s['tutores'] : !empty($d['tutores']),
             'cocina'     => isset($s['cocina']) ? (bool) $s['cocina'] : !empty($d['cocina']),

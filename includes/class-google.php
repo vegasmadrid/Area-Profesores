@@ -718,6 +718,7 @@ class Area_Profesores_Google {
             'ou'            => '/MADRID/Familias',
             'auto'          => true,
             'familias_url'  => '',
+            'grupo'         => 'familias.cvm@casadelavirgen.es', // every new family account joins it
         ), is_array($c) ? $c : array());
     }
 
@@ -736,6 +737,8 @@ class Area_Profesores_Google {
             'email',
             'https://www.googleapis.com/auth/admin.directory.user',
             'https://www.googleapis.com/auth/admin.directory.orgunit.readonly',
+            // To add the new accounts to the families' group (familias.cvm@).
+            'https://www.googleapis.com/auth/admin.directory.group.member',
         );
     }
 
@@ -786,6 +789,8 @@ class Area_Profesores_Google {
         $c['ou'] = '/' . trim($ou !== '' ? $ou : '/MADRID/Familias', '/');
         $c['auto'] = !empty($_POST['auto']);
         $c['familias_url'] = isset($_POST['familias_url']) ? esc_url_raw(wp_unslash($_POST['familias_url'])) : '';
+        $grupo = isset($_POST['grupo']) ? strtolower(trim(sanitize_email(wp_unslash($_POST['grupo'])))) : '';
+        $c['grupo'] = is_email($grupo) ? $grupo : '';
         self::guardar_opcion_familias($c);
         if (self::familias_conectada()) {
             $r = self::comprobar_ou();
@@ -930,6 +935,32 @@ class Area_Profesores_Google {
             'changePasswordAtNextLogin' => true,
         ));
         return is_wp_error($r) ? $r : true;
+    }
+
+    /** Was the permission to manage the group's members granted (connected after this version)? */
+    public static function puede_grupo() {
+        $c = self::familias();
+        return self::familias_conectada() && $c['grupo'] !== '' && strpos($c['scopes'], 'admin.directory.group') !== false;
+    }
+
+    /**
+     * Add an account to the families' group as a member. Already a member = ok.
+     *
+     * @return true|WP_Error
+     */
+    public static function anadir_a_grupo($email) {
+        $c = self::familias();
+        if ($c['grupo'] === '') {
+            return new WP_Error('google', __('No hay ningún grupo de familias configurado.', 'area-profesores'));
+        }
+        if (strpos($c['scopes'], 'admin.directory.group') === false) {
+            return new WP_Error('google', __('Falta el permiso para el grupo: vuelve a conectar la cuenta que crea las familias en Área Profesores › Aulas.', 'area-profesores'));
+        }
+        $r = self::directorio('POST', 'groups/' . rawurlencode($c['grupo']) . '/members', array('email' => $email, 'role' => 'MEMBER'));
+        if (is_wp_error($r) && self::codigo_error($r) !== 409) {
+            return $r;
+        }
+        return true;
     }
 
     /** Easy-to-read temporary password: "Faro-Nube-4827" (no confusing characters). */
