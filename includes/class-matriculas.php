@@ -1182,7 +1182,7 @@ class Area_Profesores_Matriculas {
             return $out;
         }
         if (!Area_Profesores_Google::familias_conectada()) {
-            $out['errores'][] = __('No está conectada la cuenta que crea las cuentas de las familias (Área Profesores › Aulas).', 'area-profesores');
+            $out['errores'][] = __('No está conectada la cuenta que crea las cuentas de las familias (Área Profesores › Conexiones).', 'area-profesores');
             return $out;
         }
         foreach (self::cuentas_sin_crear($m) as $email) {

@@ -244,7 +244,7 @@ $ap_roles = array('padre' => __('Padre', 'area-profesores'), 'madre' => __('Madr
                             <button type="submit" class="ap-btn ap-btn-sm ap-btn-primary"><?php esc_html_e('Crear la cuenta en Google', 'area-profesores'); ?></button>
                         </form>
                     <?php else : ?>
-                        <span class="ap-nf-gris"><?php esc_html_e('Para crear las cuentas desde aquí, un administrador tiene que conectar la cuenta de Google en Área Profesores › Aulas.', 'area-profesores'); ?></span>
+                        <span class="ap-nf-gris"><?php esc_html_e('Para crear las cuentas desde aquí, un administrador tiene que conectar la cuenta de Google en Área Profesores › Conexiones.', 'area-profesores'); ?></span>
                     <?php endif; ?>
                 <?php endif; ?>
                 <?php if (!$M::cuentas_sin_crear($m)) : ?>

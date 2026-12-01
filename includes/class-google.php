@@ -5,7 +5,7 @@
  * The incoming webhooks can only post messages. To read or change the
  * configuration of a space (its name, for example) the API is needed. An
  * administrator of the school's Google Workspace connects once from
- * "Área Profesores > Aulas"; with "acceso de administrador" (useAdminAccess)
+ * "Área Profesores > Conexiones"; with "acceso de administrador" (useAdminAccess)
  * the plugin can rename any space of the domain without being a member.
  *
  * Requires a Google Cloud project with the Google Chat API enabled, a Chat app
@@ -108,9 +108,9 @@ class Area_Profesores_Google {
 
     private static function back($msg = '', $type = 'success') {
         if ($msg !== '') {
-            set_transient('ap_aulas_flash_' . get_current_user_id(), array('type' => $type, 'text' => $msg), 120);
+            Area_Profesores_Conexiones::flash($msg, $type);
         }
-        wp_safe_redirect(admin_url('admin.php?page=area-profesores-aulas#ap-google'));
+        wp_safe_redirect(Area_Profesores_Conexiones::url());
         exit;
     }
 
@@ -527,7 +527,7 @@ class Area_Profesores_Google {
         $data = is_wp_error($response) ? array() : json_decode(wp_remote_retrieve_body($response), true);
         if (empty($data['access_token'])) {
             $err = is_wp_error($response) ? $response->get_error_message() : (isset($data['error_description']) ? $data['error_description'] : __('permiso revocado o caducado', 'area-profesores'));
-            return new WP_Error('google', sprintf(__('No se pudo usar la cuenta %1$s: %2$s. Vuelve a conectarla en Área Profesores › Aulas.', 'area-profesores'), $email, $err));
+            return new WP_Error('google', sprintf(__('No se pudo usar la cuenta %1$s: %2$s. Vuelve a conectarla en Área Profesores › Conexiones.', 'area-profesores'), $email, $err));
         }
         $c[$email]['access_token'] = $data['access_token'];
         $c[$email]['expires_at'] = time() + (isset($data['expires_in']) ? (int) $data['expires_in'] : 3500) - 60;
@@ -821,7 +821,7 @@ class Area_Profesores_Google {
     private static function token_familias() {
         $c = self::familias();
         if (!self::familias_conectada()) {
-            return new WP_Error('google', __('No está conectada la cuenta que crea las cuentas de las familias (Área Profesores › Aulas).', 'area-profesores'));
+            return new WP_Error('google', __('No está conectada la cuenta que crea las cuentas de las familias (Área Profesores › Conexiones).', 'area-profesores'));
         }
         if ($c['access_token'] !== '' && (int) $c['expires_at'] > time()) {
             return $c['access_token'];
@@ -839,7 +839,7 @@ class Area_Profesores_Google {
         $data = is_wp_error($response) ? array() : json_decode(wp_remote_retrieve_body($response), true);
         if (empty($data['access_token'])) {
             $err = is_wp_error($response) ? $response->get_error_message() : (isset($data['error_description']) ? $data['error_description'] : __('permiso revocado o caducado', 'area-profesores'));
-            return new WP_Error('google', sprintf(__('No se pudo usar la cuenta %1$s: %2$s. Vuelve a conectarla en Área Profesores › Aulas.', 'area-profesores'), $c['email'], $err));
+            return new WP_Error('google', sprintf(__('No se pudo usar la cuenta %1$s: %2$s. Vuelve a conectarla en Área Profesores › Conexiones.', 'area-profesores'), $c['email'], $err));
         }
         $c['access_token'] = $data['access_token'];
         $c['expires_at'] = time() + (isset($data['expires_in']) ? (int) $data['expires_in'] : 3500) - 60;
@@ -954,7 +954,7 @@ class Area_Profesores_Google {
             return new WP_Error('google', __('No hay ningún grupo de familias configurado.', 'area-profesores'));
         }
         if (strpos($c['scopes'], 'admin.directory.group') === false) {
-            return new WP_Error('google', __('Falta el permiso para el grupo: vuelve a conectar la cuenta que crea las familias en Área Profesores › Aulas.', 'area-profesores'));
+            return new WP_Error('google', __('Falta el permiso para el grupo: vuelve a conectar la cuenta que crea las familias en Área Profesores › Conexiones.', 'area-profesores'));
         }
         $r = self::directorio('POST', 'groups/' . rawurlencode($c['grupo']) . '/members', array('email' => $email, 'role' => 'MEMBER'));
         if (is_wp_error($r) && self::codigo_error($r) !== 409) {

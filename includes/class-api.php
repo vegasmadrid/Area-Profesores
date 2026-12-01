@@ -3,7 +3,7 @@
  * API para el Área Familias (otra instalación de WordPress).
  *
  * All routes need the header "X-Area-Key: <clave>" (generated in
- * "Área Profesores > Espacios de Chat › Conexión con el Área Familias").
+ * "Área Profesores › Conexiones › Conexión con el Área Familias").
  *
  * GET  /area-profesores/v1/espacios-aula
  *      Family Chat spaces (by etapa and course, previous promotions, other
@@ -322,7 +322,7 @@ class Area_Profesores_API {
     }
 
     /**
-     * Generate / regenerate the key (Espacios de Chat › Conexión con el Área Familias).
+     * Generate / regenerate the key (Conexiones › Conexión con el Área Familias).
      */
     public function handle_key() {
         if (!current_user_can('manage_options')) {
@@ -337,8 +337,8 @@ class Area_Profesores_API {
             update_option(self::KEY_OPTION, wp_generate_password(40, false, false), false);
             $msg = __('Nueva clave generada. Cópiala en el Área Familias (la anterior deja de funcionar).', 'area-profesores');
         }
-        set_transient('ap_chat_flash_' . get_current_user_id(), array('type' => 'success', 'text' => $msg), 120);
-        wp_safe_redirect(admin_url('admin.php?page=area-profesores-chat#ap-api'));
+        Area_Profesores_Conexiones::flash($msg);
+        wp_safe_redirect(Area_Profesores_Conexiones::url('ap-api'));
         exit;
     }
 }
