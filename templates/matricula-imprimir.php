@@ -134,6 +134,17 @@ $datos_tutor = function ($titulo, $t) use ($campo, $M) {
     .cons span { margin-right: 22px; }
     .firmas3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 8px; }
     .lineas { border-bottom: 1px solid #94a3b8; min-height: 16px; margin: 2px 0 6px; font-size: 9.5pt; }
+    .cam { font-size: 8pt; color: #475569; line-height: 1.3; margin: 0 0 2px; }
+    .cam strong { display: block; font-size: 13pt; color: #1f2240; margin-top: 2px; }
+    .dr-titulo { border: 2.5px solid #1f2240; padding: 4mm; text-align: center; font-weight: 700; font-size: 12pt; margin: 8mm 0 7mm; }
+    .dr p { margin: 0 0 4mm; font-size: 10.5pt; line-height: 1.6; }
+    .dr .linea { border-bottom: 1px solid #475569; padding: 0 2mm; }
+    .dr .roles span { margin-right: 6mm; white-space: nowrap; }
+    .dr .roles .circ { display: inline-block; width: 4.5mm; height: 4.5mm; border: 1.5px solid #1f2240; border-radius: 50%; vertical-align: middle; margin-right: 1.5mm; text-align: center; line-height: 3.6mm; font-size: 8pt; font-weight: 700; }
+    .dr .motivo { display: flex; gap: 3mm; margin: 0 0 3mm; font-size: 10.5pt; }
+    .dr .motivo .check { flex: none; margin-top: 1mm; }
+    .dr .firma-dr { margin: 14mm 0 0 45%; font-size: 10.5pt; line-height: 2; }
+    .tabla-cam h4 { font-size: 9.5pt; color: #1f2240; margin: 5px 0 2px; text-transform: uppercase; }
     @media print {
         body { background: #fff; }
         .barra { display: none; }
@@ -316,6 +327,43 @@ $datos_tutor = function ($titulo, $t) use ($campo, $M) {
     </section>
     <?php endif; ?>
 
+    <?php if (!empty($d['declaracion'])) :
+        $dt = $d['tutores'][0];
+        $mot_sel = (array) $d['declaracion']['motivos'];
+        $mot_lab = isset($d['textos']['declaracion_motivos']) ? $d['textos']['declaracion_motivos'] : array();
+        $rol = $dt['rol'] === 'tutora' ? 'tutor' : $dt['rol']; ?>
+    <!-- DECLARACIÓN RESPONSABLE (un solo progenitor) -->
+    <section class="hoja dr">
+        <p class="cam">Dirección de Área Territorial de Madrid-Capital<br>VICEPRESIDENCIA, CONSEJERÍA DE EDUCACIÓN Y UNIVERSIDADES<strong>Comunidad de Madrid</strong></p>
+        <div class="dr-titulo">DECLARACIÓN RESPONSABLE</div>
+        <p>Don/Doña <span class="linea"><?php $e(trim($dt['nombre'] . ' ' . $dt['apellidos'])); ?></span>,
+           con DNI/NIE/Nº de Pasaporte <span class="linea"><?php $e($dt['documento']); ?></span>,</p>
+        <p class="roles">como
+            <span><span class="circ"><?php echo $rol === 'padre' ? '●' : ''; ?></span>padre</span>
+            <span><span class="circ"><?php echo $rol === 'madre' ? '●' : ''; ?></span>madre</span>
+            <span><span class="circ"><?php echo $rol === 'tutor' ? '●' : ''; ?></span>tutor/a</span>
+            <span><span class="circ"></span>representante legal</span>
+            del alumno/a <span class="linea"><?php $e($M::nombre_alumno($a)); ?></span></p>
+        <p style="margin-top:8mm;"><strong>DECLARO:</strong></p>
+        <p>Que el documento de <span class="linea"><strong>MATRÍCULA</strong></span> al que se adjunta esta declaración está firmado por uno solo de los progenitores debido a:</p>
+        <?php foreach ($mot_lab as $mk => $ml) : ?>
+            <div class="motivo"><span class="check"><?php echo in_array($mk, $mot_sel, true) ? '✓' : ''; ?></span><span><?php $e($mk === 'otras' ? preg_replace('/\s*\(especificar\)$/', '', $ml) . ' (especificar):' : $ml); ?>
+                <?php if ($mk === 'otras' && $d['declaracion']['otras'] !== '') : ?><br><em><?php echo nl2br(esc_html($d['declaracion']['otras'])); ?></em><?php endif; ?></span></div>
+        <?php endforeach; ?>
+        <div class="firma-dr">
+            Madrid, a ______ de ____________________ de 20____<br>
+            El padre / La madre / El tutor/a / El representante legal<br><br><br>
+            Firma _________________________________<br>
+            DNI / NIE / Nº Pasaporte: <?php $e($dt['documento']); ?>
+        </div>
+    </section>
+    <?php if (!empty($d['textos']['declaracion_privacidad'])) : ?>
+    <section class="hoja">
+        <div class="legal tabla-cam"><?php echo $M::texto_html($d['textos']['declaracion_privacidad']); // phpcs:ignore -- escaped inside ?></div>
+    </section>
+    <?php endif; ?>
+    <?php endif; ?>
+
     <?php if (in_array($a['nivel'], array('PC1', 'PC2'), true)) : ?>
     <!-- RESERVA DE PLAZA (PRIMER CICLO) -->
     <section class="hoja">
@@ -351,6 +399,7 @@ $datos_tutor = function ($titulo, $t) use ($campo, $M) {
             <h3 style="text-align:left;">Documentación a presentar</h3>
             <p><span class="check"><?php echo !empty($of['docs']['libro_familia']) ? '✓' : ''; ?></span> Libro de familia / partida de nacimiento.</p>
             <p><span class="check"><?php echo !empty($of['docs']['dni']) ? '✓' : ''; ?></span> DNI/NIE/Pasaporte de los padres o tutores.</p>
+            <p><span class="check"><?php echo !empty($of['docs']['empadronamiento']) ? '✓' : ''; ?></span> Certificado de empadronamiento.</p>
             <p><span class="check"><?php echo !empty($of['docs']['pago']) ? '✓' : ''; ?></span> Importe de la matrícula.</p>
         </div>
     </section>

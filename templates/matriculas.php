@@ -203,6 +203,12 @@ $ap_roles = array('padre' => __('Padre', 'area-profesores'), 'madre' => __('Madr
                         } else {
                             echo '<span class="ap-nf-resp is-no">' . esc_html__('Sin crear', 'area-profesores') . '</span>';
                         }
+                        // Families' group (familias.cvm@): only the accounts created or confirmed here.
+                        if (in_array($c['estado'], array('creada', 'existente'), true) && Area_Profesores_Google::familias()['grupo'] !== '') {
+                            echo '<br><small class="ap-nf-gris">' . ($c['grupo'] !== ''
+                                ? '✓ ' . esc_html(sprintf(__('En el grupo %s', 'area-profesores'), Area_Profesores_Google::familias()['grupo']))
+                                : '<span style="color:#b91c1c">' . esc_html(sprintf(__('No está en el grupo %s', 'area-profesores'), Area_Profesores_Google::familias()['grupo']) . ($c['grupo_error'] !== '' ? ': ' . $c['grupo_error'] : '')) . '</span>') . '</small>';
+                        }
                         ?>
                         <?php if ($c['estado'] === 'creada') : ?>
                             <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="ap-nf-inline no-print" onsubmit="return confirm('<?php echo esc_js(__('Se pondrá una contraseña temporal nueva y la anterior dejará de valer. ¿Seguir?', 'area-profesores')); ?>');">
@@ -212,6 +218,16 @@ $ap_roles = array('padre' => __('Padre', 'area-profesores'), 'madre' => __('Madr
                                 <input type="hidden" name="id" value="<?php echo (int) $m['id']; ?>">
                                 <input type="hidden" name="email" value="<?php echo esc_attr($email); ?>">
                                 <button type="submit" class="ap-btn ap-btn-sm ap-btn-subtle"><?php esc_html_e('Nueva contraseña', 'area-profesores'); ?></button>
+                            </form>
+                        <?php endif; ?>
+                        <?php if (in_array($c['estado'], array('creada', 'existente'), true) && $c['grupo'] === '' && Area_Profesores_Google::familias()['grupo'] !== '' && $ap_gc) : ?>
+                            <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="ap-nf-inline no-print">
+                                <?php echo $ap_nonce; // phpcs:ignore ?>
+                                <input type="hidden" name="action" value="ap_matricula">
+                                <input type="hidden" name="op" value="google_grupo">
+                                <input type="hidden" name="id" value="<?php echo (int) $m['id']; ?>">
+                                <input type="hidden" name="email" value="<?php echo esc_attr($email); ?>">
+                                <button type="submit" class="ap-btn ap-btn-sm ap-btn-subtle"><?php esc_html_e('Añadir al grupo', 'area-profesores'); ?></button>
                             </form>
                         <?php endif; ?>
                     </li>
@@ -228,7 +244,7 @@ $ap_roles = array('padre' => __('Padre', 'area-profesores'), 'madre' => __('Madr
                             <button type="submit" class="ap-btn ap-btn-sm ap-btn-primary"><?php esc_html_e('Crear la cuenta en Google', 'area-profesores'); ?></button>
                         </form>
                     <?php else : ?>
-                        <span class="ap-nf-gris"><?php esc_html_e('Para crear las cuentas desde aquí, un administrador tiene que conectar la cuenta de Google en Área Profesores › Aulas.', 'area-profesores'); ?></span>
+                        <span class="ap-nf-gris"><?php esc_html_e('Para crear las cuentas desde aquí, un administrador tiene que conectar la cuenta de Google en Área Profesores › Conexiones.', 'area-profesores'); ?></span>
                     <?php endif; ?>
                 <?php endif; ?>
                 <?php if (!$M::cuentas_sin_crear($m)) : ?>
@@ -313,7 +329,7 @@ $ap_roles = array('padre' => __('Padre', 'area-profesores'), 'madre' => __('Madr
 
             <fieldset>
                 <legend><?php esc_html_e('Documentación entregada en papel', 'area-profesores'); ?></legend>
-                <?php foreach ($M::documentos() as $k => $label) : ?>
+                <?php foreach ($M::documentos($d) as $k => $label) : ?>
                     <label class="ap-nf-check"><input type="checkbox" name="docs[<?php echo esc_attr($k); ?>]" value="1" <?php checked(!empty($of['docs'][$k])); ?>> <?php echo esc_html($label); ?></label>
                 <?php endforeach; ?>
             </fieldset>
@@ -406,6 +422,18 @@ $ap_roles = array('padre' => __('Padre', 'area-profesores'), 'madre' => __('Madr
             </dl>
         <?php endif; ?>
     </section>
+
+    <?php if (!empty($d['declaracion'])) : ?>
+        <section class="ap-nf-box">
+            <h4><?php esc_html_e('Declaración responsable (firma un solo progenitor)', 'area-profesores'); ?></h4>
+            <p><?php printf(esc_html__('Firma %1$s (%2$s). Se imprime con las demás hojas para que la firme el día de la matrícula.', 'area-profesores'), esc_html(trim($d['tutores'][0]['nombre'] . ' ' . $d['tutores'][0]['apellidos'])), esc_html($d['tutores'][0]['documento'])); ?></p>
+            <ul class="ap-nf-lista">
+                <?php foreach ($M::motivos_declaracion($d) as $l) : ?><li><?php echo esc_html($l); ?></li><?php endforeach; ?>
+            </ul>
+            <?php if ($d['declaracion']['otras'] !== '') : ?><p><strong><?php esc_html_e('Otras circunstancias:', 'area-profesores'); ?></strong> <?php echo nl2br(esc_html($d['declaracion']['otras'])); ?></p><?php endif; ?>
+            <p class="ap-nf-gris"><?php printf(esc_html__('Información de protección de datos leída en la web el %s.', 'area-profesores'), esc_html($d['declaracion']['leida'])); ?></p>
+        </section>
+    <?php endif; ?>
 
     <section class="ap-nf-box">
         <h4><?php esc_html_e('Manifestaciones y autorizaciones', 'area-profesores'); ?></h4>

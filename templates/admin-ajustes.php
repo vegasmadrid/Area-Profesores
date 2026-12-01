@@ -13,11 +13,42 @@ if (!defined('ABSPATH')) {
     <div class="ap-admin-header">
         <div class="ap-admin-title-area">
             <span class="ap-admin-badge"><?php esc_html_e('Área Profesores', 'area-profesores'); ?></span>
-            <h1 class="wp-heading-inline"><?php esc_html_e('Configuración del Área de Profesores', 'area-profesores'); ?></h1>
+            <h1 class="wp-heading-inline"><?php esc_html_e('Ajustes generales del Área de Profesores', 'area-profesores'); ?></h1>
             <p class="ap-admin-lead">
                 <?php esc_html_e('Personaliza la identidad corporativa, el dominio institucional, las alertas por correo electrónico y el comportamiento del acceso con Nextend Social Login.', 'area-profesores'); ?>
             </p>
         </div>
+    </div>
+
+    <?php
+    $ap_l = function ($slug, $texto, $anchor = '') {
+        return '<a href="' . esc_url(admin_url('admin.php?page=' . $slug) . ($anchor !== '' ? '#' . $anchor : '')) . '"><strong>' . esc_html($texto) . '</strong></a>';
+    };
+    $ap_mapa = array(
+        array(__('Logotipo, dominio de las cuentas, pantalla de acceso, páginas del Área, inicio tras entrar, aviso para el claustro y restringir la web', 'area-profesores'), __('Aquí mismo, más abajo', 'area-profesores')),
+        array(__('Conexión con Google, cuentas para publicar los comunicados, cuentas de las familias nuevas (y su grupo) y clave del Área Familias', 'area-profesores'), $ap_l('area-profesores-conexiones', __('Conexiones (Google y Familias)', 'area-profesores'))),
+        array(__('Quién es Dirección, Secretaría, Cocina, Portería, Administración o Comunicación', 'area-profesores'), $ap_l('area-profesores-cuentas', __('Cuentas especiales', 'area-profesores'))),
+        array(__('Qué pestañas ve cada profesor, su nombre y su orden', 'area-profesores'), $ap_l('area-profesores-pestanas', __('Pestañas', 'area-profesores'))),
+        array(__('Correos automáticos: si se envían, a quién, asunto y texto', 'area-profesores'), $ap_l('area-profesores-correos', __('Avisos por correo', 'area-profesores'))),
+        array(__('Horas del recordatorio y del resumen a cocina, comedores y días sin clase', 'area-profesores'), $ap_l('area-profesores-comedor', __('Comedor Diario', 'area-profesores'))),
+        array(__('Aulas y tutores, pasar de curso y nombres de los espacios en Google Chat', 'area-profesores'), $ap_l('area-profesores-aulas', __('Aulas', 'area-profesores'))),
+        array(__('Espacios de Chat de las familias, webhooks, quién publica y comunicados programados (cron)', 'area-profesores'), $ap_l('area-profesores-chat', __('Espacios de Chat', 'area-profesores'))),
+        array(__('Enlaces útiles del profesorado', 'area-profesores'), $ap_l('area-profesores-enlaces', __('Enlaces Útiles', 'area-profesores'))),
+        array(__('Matrícula online: plazo, cursos, textos e información legal del formulario', 'area-profesores'), __('En la web de familias: Área Familias › Nuevas familias', 'area-profesores')),
+        array(__('Servicios que reservan las familias: horarios, precios, plazos y preguntas', 'area-profesores'), __('En la web de familias: Área Familias › Reservas de servicios', 'area-profesores')),
+    );
+    ?>
+    <div class="ap-settings-card" id="ap-mapa">
+        <h2 class="ap-settings-section-title"><span class="dashicons dashicons-location-alt"></span> <?php esc_html_e('¿Dónde se cambia cada cosa?', 'area-profesores'); ?></h2>
+        <p class="description" style="margin-top:0;"><?php esc_html_e('En el menú, arriba está lo del día a día y debajo de «Configuración», todos los ajustes.', 'area-profesores'); ?></p>
+        <table class="widefat striped">
+            <thead><tr><th><?php esc_html_e('Qué quieres cambiar', 'area-profesores'); ?></th><th style="width:34%"><?php esc_html_e('Dónde', 'area-profesores'); ?></th></tr></thead>
+            <tbody>
+                <?php foreach ($ap_mapa as $ap_f) : ?>
+                    <tr><td><?php echo esc_html($ap_f[0]); ?></td><td><?php echo strpos($ap_f[1], '<a ') === 0 ? $ap_f[1] : esc_html($ap_f[1]); // phpcs:ignore -- built above with escaping ?></td></tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
     </div>
 
     <form method="post" action="">

@@ -338,6 +338,7 @@ class Area_Profesores_Matriculas {
             'convivientes'  => min(30, absint(isset($p['convivientes']) ? $p['convivientes'] : 0)),
             'hermanos'      => $hermanos,
             'separados'     => !empty($p['separados']),
+            'declaracion'   => self::sanitizar_declaracion(isset($p['declaracion']) ? $p['declaracion'] : null),
             'pago'          => $pago,
             'email_contacto'=> $email,
             'observaciones' => isset($p['observaciones']) && is_scalar($p['observaciones']) ? mb_substr(sanitize_textarea_field((string) $p['observaciones']), 0, 2000) : '',
@@ -396,7 +397,43 @@ class Area_Profesores_Matriculas {
                 );
             }
         }
-        return array('info_centro' => $largo('info_centro'), 'manifestaciones' => $manif, 'proteccion' => $largo('proteccion'), 'consentimientos' => $cons);
+        $motivos = array();
+        foreach (isset($t['declaracion_motivos']) && is_array($t['declaracion_motivos']) ? array_slice($t['declaracion_motivos'], 0, 10, true) : array() as $k => $l) {
+            if (is_scalar($l)) {
+                $motivos[sanitize_key($k)] = mb_substr(sanitize_text_field((string) $l), 0, 300);
+            }
+        }
+        return array('info_centro' => $largo('info_centro'), 'manifestaciones' => $manif, 'proteccion' => $largo('proteccion'), 'consentimientos' => $cons,
+            'declaracion_motivos' => $motivos, 'declaracion_privacidad' => $largo('declaracion_privacidad'));
+    }
+
+    /** Declaración responsable (only one parent signs): reasons, other circumstances, when it was read. */
+    private static function sanitizar_declaracion($d) {
+        if (!is_array($d)) {
+            return null;
+        }
+        $mot = array();
+        foreach (isset($d['motivos']) ? (array) $d['motivos'] : array() as $k) {
+            if (is_scalar($k) && count($mot) < 10) {
+                $mot[] = sanitize_key($k);
+            }
+        }
+        return array(
+            'motivos' => array_values(array_unique($mot)),
+            'otras'   => isset($d['otras']) && is_scalar($d['otras']) ? mb_substr(sanitize_textarea_field((string) $d['otras']), 0, 1000) : '',
+            'leida'   => self::txt($d, 'leida', 30),
+        );
+    }
+
+    /** Reasons of the declaración responsable, as labels. */
+    public static function motivos_declaracion($datos) {
+        if (empty($datos['declaracion']['motivos'])) {
+            return array();
+        }
+        $l = isset($datos['textos']['declaracion_motivos']) ? $datos['textos']['declaracion_motivos'] : array();
+        return array_map(function ($k) use ($l) {
+            return isset($l[$k]) ? $l[$k] : $k;
+        }, $datos['declaracion']['motivos']);
     }
 
     /**
@@ -965,6 +1002,7 @@ class Area_Profesores_Matriculas {
                 // Secretaría confirms the existing Google account is this family's.
                 $row['oficina']['google'][$conf['cuenta']] = array('estado' => 'existente', 'fecha' => Area_Profesores_Alumnos::now(), 'quien' => wp_get_current_user()->display_name);
                 self::anotar($row, sprintf(__('Se usa la cuenta que ya existía en Google: %s', 'area-profesores'), $conf['cuenta']));
+                self::poner_en_grupo($row, $conf['cuenta']);
                 self::guardar_fila($row);
                 self::volver($id, 'success', sprintf(__('Se usará la cuenta %s, que ya existía (no se ha cambiado su contraseña).', 'area-profesores'), $conf['cuenta']));
             }
@@ -998,6 +1036,17 @@ class Area_Profesores_Matriculas {
             self::volver($id, 'success', sprintf(__('Contraseña nueva para %s. Imprime otra vez la hoja de credenciales.', 'area-profesores'), $email));
         }
 
+        if ($op === 'google_grupo') {
+            $email = isset($p['email']) ? strtolower(sanitize_email($p['email'])) : '';
+            $est = self::estado_cuentas($row);
+            if (!isset($est[$email]) || !in_array($est[$email]['estado'], array('creada', 'existente'), true)) {
+                self::volver($id, 'error', __('Esa cuenta no está creada desde aquí.', 'area-profesores'));
+            }
+            $r = self::poner_en_grupo($row, $email);
+            self::guardar_fila($row);
+            self::volver($id, is_wp_error($r) ? 'error' : 'success', is_wp_error($r) ? $r->get_error_message() : sprintf(__('%s añadida al grupo de familias.', 'area-profesores'), $email));
+        }
+
         if ($op === 'google_entregadas') {
             self::borrar_claves($id);
             self::volver($id, 'success', __('Credenciales marcadas como entregadas: la contraseña temporal se ha borrado de la web.', 'area-profesores'));
@@ -1020,15 +1069,20 @@ class Area_Profesores_Matriculas {
         self::volver($id, 'error', __('Acción no válida.', 'area-profesores'));
     }
 
-    /** Paper documents checked by Secretaría. */
-    public static function documentos() {
-        return array(
+    /** Paper documents checked by Secretaría (the declaración responsable only when one parent signs). */
+    public static function documentos($datos = null) {
+        $docs = array(
             'libro_familia' => __('Libro de familia / partida de nacimiento (original comprobado)', 'area-profesores'),
             'dni'           => __('DNI / NIE / pasaporte de los padres o tutores (originales comprobados)', 'area-profesores'),
+            'empadronamiento' => __('Certificado de empadronamiento', 'area-profesores'),
             'ficha'         => __('Ficha de matrícula firmada por los dos padres o tutores', 'area-profesores'),
             'sepa'          => __('Orden SEPA firmada (o pago por ventanilla)', 'area-profesores'),
             'pago'          => __('Matrícula pagada', 'area-profesores'),
         );
+        if ($datos === null || !empty($datos['declaracion'])) {
+            $docs = array_slice($docs, 0, 3, true) + array('declaracion' => __('Declaración responsable firmada (firma un solo progenitor)', 'area-profesores')) + array_slice($docs, 3, null, true);
+        }
+        return $docs;
     }
 
     /* ---------------------------------------------------------------------
@@ -1051,11 +1105,11 @@ class Area_Profesores_Matriculas {
         foreach (isset($m['oficina']['cuentas']) ? (array) $m['oficina']['cuentas'] : array() as $email) {
             if (isset($g[$email]['estado'])) {
                 $x = $g[$email];
-                $out[$email] = array('estado' => $x['estado'], 'fecha' => isset($x['fecha']) ? $x['fecha'] : '', 'quien' => isset($x['quien']) ? $x['quien'] : '', 'clave' => !empty($x['clave']), 'entregada' => isset($x['entregada']) ? $x['entregada'] : '');
+                $out[$email] = array('estado' => $x['estado'], 'fecha' => isset($x['fecha']) ? $x['fecha'] : '', 'quien' => isset($x['quien']) ? $x['quien'] : '', 'clave' => !empty($x['clave']), 'entregada' => isset($x['entregada']) ? $x['entregada'] : '', 'grupo' => isset($x['grupo']) ? $x['grupo'] : '', 'grupo_error' => isset($x['grupo_error']) ? $x['grupo_error'] : '');
             } elseif (isset($usadas[$email]) && $usadas[$email]['tipo'] === 'familia') {
-                $out[$email] = array('estado' => 'familia', 'fecha' => '', 'quien' => '', 'clave' => false, 'entregada' => '');
+                $out[$email] = array('estado' => 'familia', 'fecha' => '', 'quien' => '', 'clave' => false, 'entregada' => '', 'grupo' => '', 'grupo_error' => '');
             } else {
-                $out[$email] = array('estado' => 'pendiente', 'fecha' => '', 'quien' => '', 'clave' => false, 'entregada' => '');
+                $out[$email] = array('estado' => 'pendiente', 'fecha' => '', 'quien' => '', 'clave' => false, 'entregada' => '', 'grupo' => '', 'grupo_error' => '');
             }
         }
         return $out;
@@ -1128,7 +1182,7 @@ class Area_Profesores_Matriculas {
             return $out;
         }
         if (!Area_Profesores_Google::familias_conectada()) {
-            $out['errores'][] = __('No está conectada la cuenta que crea las cuentas de las familias (Área Profesores › Aulas).', 'area-profesores');
+            $out['errores'][] = __('No está conectada la cuenta que crea las cuentas de las familias (Área Profesores › Conexiones).', 'area-profesores');
             return $out;
         }
         foreach (self::cuentas_sin_crear($m) as $email) {
@@ -1158,9 +1212,34 @@ class Area_Profesores_Matriculas {
             );
             self::anotar($m, sprintf(__('Cuenta de Google creada: %s', 'area-profesores'), $email));
             $out['creadas'][] = $email;
+            $gr = self::poner_en_grupo($m, $email);
+            if (is_wp_error($gr)) {
+                $out['errores'][] = sprintf(__('La cuenta está creada, pero no se ha podido añadir al grupo de familias: %s', 'area-profesores'), $gr->get_error_message());
+            }
         }
         self::guardar_fila($m);
         return $out;
+    }
+
+    /**
+     * Add an account of the request to the families' group (familias.cvm@) and
+     * write down the result. Changes $m; the caller saves it.
+     */
+    private static function poner_en_grupo(&$m, $email) {
+        $g = Area_Profesores_Google::familias();
+        if ($g['grupo'] === '') {
+            return true;
+        }
+        $r = Area_Profesores_Google::anadir_a_grupo($email);
+        if (is_wp_error($r)) {
+            $m['oficina']['google'][$email]['grupo_error'] = $r->get_error_message();
+            self::anotar($m, sprintf(__('No se ha podido añadir %1$s al grupo %2$s: %3$s', 'area-profesores'), $email, $g['grupo'], $r->get_error_message()));
+            return $r;
+        }
+        $m['oficina']['google'][$email]['grupo'] = Area_Profesores_Alumnos::now();
+        unset($m['oficina']['google'][$email]['grupo_error']);
+        self::anotar($m, sprintf(__('%1$s añadida al grupo %2$s', 'area-profesores'), $email, $g['grupo']));
+        return true;
     }
 
     public static function texto_crear($r) {
