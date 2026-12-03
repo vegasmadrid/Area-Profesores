@@ -84,6 +84,8 @@ if (!defined('ABSPATH')) {
         'espacios'       => array('ve' => $ap_P::ve($user_id, 'espacios'), 'tpl' => 'espacios-aula.php',
             'contador' => !empty($espacios_aula['total']) ? '<span class="ap-tab-counter">' . (int) $espacios_aula['total'] . '</span>' : ''),
         'comunicados'    => array('ve' => $is_direccion, 'tpl' => 'comunicados.php', 'contador' => ''),
+        'proteccion'     => array('ve' => $proteccion !== null, 'tpl' => 'proteccion.php',
+            'contador' => ($proteccion !== null && $proteccion['gestion'] && $proteccion['pendientes']) ? '<span class="ap-tab-counter" title="' . esc_attr__('Retiradas pendientes de confirmar', 'area-profesores') . '">' . count($proteccion['pendientes']) . '</span>' : ''),
         'ayuda'          => array('ve' => $ap_P::ve($user_id, 'ayuda'), 'tpl' => 'ayuda.php', 'contador' => ''),
     );
     $ap_orden = array();

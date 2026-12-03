@@ -69,7 +69,8 @@ if ($ap_ma_flash) {
                         <?php foreach ($c['alumnos'] as $i => $a) : ?>
                             <tr data-search="<?php echo esc_attr($a['nombre']); ?>"<?php echo !empty($a['alergias_alimentarias']) ? ' class="has-alergia"' : ''; ?>>
                                 <td class="ap-ma-n"><?php echo (int) $i + 1; ?></td>
-                                <td class="ap-ma-alumno"><?php echo esc_html($a['nombre']); ?></td>
+                                <?php $ap_img = Area_Profesores_Proteccion::estado($a['id'], 'imagen'); ?>
+                                <td class="ap-ma-alumno"><?php echo esc_html($a['nombre']); ?><?php if ($ap_img !== 'si') : ?> <a href="#proteccion" class="ap-ma-sinfoto is-<?php echo esc_attr($ap_img); ?>" title="<?php echo esc_attr(Area_Profesores_Proteccion::estado_label($ap_img) . ': ' . Area_Profesores_Proteccion::estado_ayuda($ap_img)); ?>">📵 <span><?php echo esc_html($ap_img === 'revision' ? __('Sin fotos (en revisión)', 'area-profesores') : __('Sin fotos', 'area-profesores')); ?></span></a><?php endif; ?></td>
                                 <?php
                                 // One line per parent, each with their own emergency phone.
                                 $ap_padres = array();

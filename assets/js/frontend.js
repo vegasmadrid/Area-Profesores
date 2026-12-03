@@ -182,6 +182,101 @@
             });
         }
 
+        // =========================================================================
+        // Protección de datos
+        // =========================================================================
+        var $pr = $('.ap-pr');
+        if ($pr.length) {
+            var prNorm = function(str) {
+                return (str || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+            };
+            var prFiltrar = function() {
+                var q = prNorm($('#ap-pr-buscar').val()).trim();
+                var solo = $('#ap-pr-solo').is(':checked') && q === '';
+                var curso = $pr.find('.ap-pr-cursos .ap-ma-curso.is-active').data('curso') || '';
+                var total = 0;
+                $pr.find('.ap-pr-curso-lista').each(function() {
+                    var $l = $(this), vis = 0;
+                    $l.find('tbody tr').each(function() {
+                        var ok = (q === '' || prNorm($(this).data('search')).indexOf(q) !== -1) && (!solo || String($(this).data('ok')) !== '1');
+                        this.hidden = !ok;
+                        if (ok) { vis++; }
+                    });
+                    var enCurso = q !== '' || curso === '' || $l.data('curso') === curso;
+                    // With "solo", empty courses are hidden in "Todos" but shown (with a note) when chosen.
+                    this.hidden = !enCurso || (vis === 0 && (q !== '' || curso === ''));
+                    $l.find('table').prop('hidden', vis === 0);
+                    $l.find('.ap-pr-vacio').prop('hidden', vis !== 0 || q !== '');
+                    if (!this.hidden) { total += vis; }
+                });
+                $pr.find('.ap-pr-nada').prop('hidden', !(q !== '' && total === 0));
+            };
+            $('#ap-pr-buscar').on('input', prFiltrar);
+            $('#ap-pr-solo').on('change', prFiltrar);
+            $pr.on('click', '.ap-pr-cursos .ap-ma-curso', function() {
+                $pr.find('.ap-pr-cursos .ap-ma-curso').removeClass('is-active');
+                $(this).addClass('is-active');
+                prFiltrar();
+            });
+            prFiltrar();
+
+            // Print one class.
+            $pr.on('click', '.ap-pr-print', function() {
+                var key = $(this).data('print');
+                $pr.find('.ap-pr-imprimible').removeClass('is-print');
+                $pr.find('.ap-pr-imprimible[data-print="' + key + '"]').addClass('is-print');
+                $('body').addClass('ap-imprimiendo-prot');
+                window.print();
+                setTimeout(function() { $('body').removeClass('ap-imprimiendo-prot'); }, 500);
+            });
+
+            // Internal photo: upload as soon as it is chosen.
+            $pr.on('change', '.ap-pr-foto-form input[type="file"]', function() {
+                if (this.files && this.files.length) {
+                    $(this).closest('.ap-pr-foto-btn').addClass('is-loading').contents().first().replaceWith('Subiendo… ');
+                    $(this).closest('form')[0].submit();
+                }
+            });
+            $pr.add('#ap-pr-dialog').on('click', '[data-confirm]', function(e) {
+                if (!window.confirm($(this).data('confirm'))) { e.preventDefault(); }
+            });
+
+            // Secretaría: change a consent by hand.
+            var prDlg = document.getElementById('ap-pr-dialog');
+            if (prDlg && typeof prDlg.showModal === 'function') {
+                var $pf = $(prDlg).find('form');
+                var marcar = function(d) {
+                    var tipo = $pf.find('[name="tipo"]').val();
+                    var v = d.prot[tipo];
+                    $pf.find('[name="valor"]').prop('checked', false);
+                    $pf.find('[name="valor"][value="' + (v === 'si' ? 'no' : 'si') + '"]').prop('checked', true);
+                };
+                $pr.on('click', '.ap-pr-cambiar', function() {
+                    var d = $(this).data('alumno');
+                    $pf[0].reset();
+                    $pf.data('alumno', d);
+                    $pf.find('[name="alumno_id"]').val(d.id);
+                    $('#ap-pr-dialog-titulo').text(d.nombre);
+                    marcar(d);
+                    var $h = $pf.find('.ap-pr-hist').empty();
+                    if ((d.hist || []).length) {
+                        var $ul = $('<ul/>');
+                        $.each(d.hist, function(_, x) {
+                            $ul.append($('<li/>').append($('<b/>').text(x.f + ' · ' + x.t + ': ' + x.v))
+                                .append($('<span/>').text(' — ' + x.o + (x.q ? ' (' + x.q + ')' : '')))
+                                .append(x.d ? $('<div class="ap-pr-gris"/>').text(x.d) : ''));
+                        });
+                        $h.append($('<strong/>').text('Historial')).append($ul);
+                    } else {
+                        $h.append($('<p class="ap-pr-gris"/>').text('Sin registros todavía.'));
+                    }
+                    prDlg.showModal();
+                });
+                $pf.on('change', '[name="tipo"]', function() { marcar($pf.data('alumno')); });
+                $(prDlg).on('click', '[data-cerrar]', function() { prDlg.close(); });
+            }
+        }
+
         // Switch to form button from empty state
         $(document).on('click', '.ap-switch-to-form', function() {
             $('.ap-tab-btn[data-target="tab-comedor"]').trigger('click');
@@ -669,6 +764,33 @@
                 updateSchedule();
             };
 
+            // Protección de datos: warn about pupils without image authorisation in the
+            // chosen class spaces when a photo is attached.
+            var $sinFoto = $('#ap-com-sinfoto');
+            var sinFotoCursos = $sinFoto.data('cursos') || {};
+            var sinFotoLista = function() {
+                var out = [];
+                var hasImg = ($comFile[0].files && $comFile[0].files.length && /^image\//.test($comFile[0].files[0].type)) || !!$reuseImage.val();
+                if (!hasImg) { return out; }
+                var vistos = {};
+                selectedSpaces().each(function() {
+                    var c = $(this).data('curso');
+                    if (c && sinFotoCursos[c] && !vistos[c]) {
+                        vistos[c] = true;
+                        out.push(sinFotoCursos[c].label + ': ' + sinFotoCursos[c].alumnos.join(', '));
+                    }
+                });
+                return out;
+            };
+            var updateSinFoto = function() {
+                var l = sinFotoLista();
+                $sinFoto.find('ul').empty();
+                $.each(l, function(_, t) { $sinFoto.find('ul').append($('<li>').text(t)); });
+                $sinFoto.prop('hidden', !l.length);
+            };
+            $comForm.on('change', 'input[name="espacios[]"], .ap-com-grupo-check, #ap-com-imagen', function() { setTimeout(updateSinFoto, 0); });
+            $comForm.on('click', '[data-ap-select]', function() { setTimeout(updateSinFoto, 0); });
+
             $comMsg.add($comTitle).on('input', updatePreview);
             $comForm.on('change', 'input[name="espacios[]"]', updateSelection);
             $comForm.on('change', 'input[name="modo"]', updateSelection);
@@ -909,6 +1031,10 @@
                     confirmText = fmt(i18n.com_confirm_sched, n, $('#ap-com-programar-text').text());
                 } else {
                     confirmText = fmt(i18n.com_confirm, n);
+                }
+                var sinFoto = sinFotoLista();
+                if (sinFoto.length) {
+                    confirmText = '📵 ' + i18n.com_sinfoto + '\n\n' + sinFoto.join('\n') + '\n\n' + confirmText;
                 }
                 if (!window.confirm(confirmText)) { return; }
 

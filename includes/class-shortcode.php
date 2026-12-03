@@ -235,6 +235,9 @@ class Area_Profesores_Shortcode {
         // Nuevas familias: enrolment requests (Secretaría, Dirección and Administración by default).
         $matriculas = Area_Profesores_Matriculas::datos_portal($user_id);
 
+        // Protección de datos: who cannot appear in photos (every teacher).
+        $proteccion = Area_Profesores_Proteccion::datos_portal($user_id);
+
         // Ayuda: manual of the tabs this teacher can see.
         $ayuda = array(
             'mv' => array(
@@ -247,6 +250,8 @@ class Area_Profesores_Shortcode {
                 'comunicados' => $is_direccion,
                 'enlaces'     => $P::ve($user_id, 'enlaces'),
                 'espacios'    => $P::ve($user_id, 'espacios'),
+                'proteccion'  => $proteccion !== null,
+                'proteccion_gestion' => $proteccion !== null && $proteccion['gestion'],
             ),
             'completo_url' => admin_url('admin-post.php?action=ap_manual'),
         );

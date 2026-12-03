@@ -13,7 +13,7 @@ if (!defined('ABSPATH')) {
 
 $mv = array_merge(array(
     'entrar' => true, 'comedor' => true, 'mi_comida' => true, 'alumnos' => true, 'reservas' => true,
-    'enlaces' => true, 'espacios' => true, 'comensales' => true, 'matriculas' => true, 'comunicados' => true, 'dudas' => true,
+    'enlaces' => true, 'espacios' => true, 'comensales' => true, 'matriculas' => true, 'comunicados' => true, 'proteccion' => true, 'proteccion_gestion' => true, 'dudas' => true,
 ), isset($mv) ? (array) $mv : array());
 $maj = isset($maj) ? $maj : Area_Profesores_Comensales::ajustes();
 $m_rec = $maj['hora_recordatorio'];
@@ -34,6 +34,7 @@ $m_secciones = array(
     'comensales'  => __('Administración (cocina y cobros del mes)', 'area-profesores'),
     'matriculas'  => __('Nuevas familias (solicitudes de matrícula)', 'area-profesores'),
     'comunicados' => __('Comunicados (Dirección y Comunicación)', 'area-profesores'),
+    'proteccion'  => __('Protección de datos (fotos y vídeos)', 'area-profesores'),
     'dudas'       => __('Preguntas frecuentes', 'area-profesores'),
 );
 ?>
@@ -235,6 +236,24 @@ $m_secciones = array(
         <li><?php esc_html_e('Los programados se publican solos. Hasta entonces puedes editarlos, enviarlos ya o cancelarlos. Si alguno falla, se avisa por correo a quien lo programó.', 'area-profesores'); ?></li>
         <li><?php esc_html_e('En "Últimos comunicados" se ve en qué espacios se entregó cada uno; si alguno falló, pulsa "Reintentar los que han fallado".', 'area-profesores'); ?></li>
     </ul>
+</section>
+<?php endif; ?>
+
+<?php if ($mv['proteccion']) : $m_i++; ?>
+<section class="ap-manual-sec" id="ayuda-proteccion">
+    <h3><span><?php echo (int) $m_i; ?></span> <?php echo esc_html($m_secciones['proteccion']); ?></h3>
+    <p><?php esc_html_e('Antes de hacer una foto o un vídeo para el espacio de aula, la web o las redes, mira esta pestaña. Arriba ves tu clase con los alumnos que NO se pueden sacar (con su foto, si la tiene); abajo, todo el colegio por cursos y un buscador, por si haces fotos a otro curso.', 'area-profesores'); ?></p>
+    <ul>
+        <li><?php esc_html_e('⛔ No autorizado: no se le puede sacar en fotos ni vídeos (ni en el espacio de aula ni en redes).', 'area-profesores'); ?></li>
+        <li><?php esc_html_e('⏳ En revisión: la familia ha pedido retirar la autorización y Secretaría la está confirmando. Trátalo como «no».', 'area-profesores'); ?></li>
+        <li><?php esc_html_e('⚪ Sin dato: no consta la autorización. Trátalo como «no» hasta que Secretaría lo registre.', 'area-profesores'); ?></li>
+        <li><?php esc_html_e('✅ Autorizado: se le puede sacar.', 'area-profesores'); ?></li>
+    </ul>
+    <p><?php esc_html_e('Para reconocer a un alumno que no conoces, los tutores pueden añadir una foto con «📷 Añadir foto» (desde el móvil se puede hacer en el momento). Esa foto solo la ven los profesores dentro del Área; nunca se publica. Con «Imprimir» sacas la lista de tu clase para el aula o para una salida.', 'area-profesores'); ?></p>
+    <p><?php esc_html_e('En «Mis alumnos» los alumnos sin autorización llevan la marca 📵, y al publicar un comunicado con foto se avisa si en esas clases hay alumnos sin autorización. Cuando a un profesor se le asigna una tutoría, recibe por correo la lista de su clase.', 'area-profesores'); ?></p>
+    <?php if (!empty($mv['proteccion_gestion'])) : ?>
+        <p><strong><?php esc_html_e('Secretaría:', 'area-profesores'); ?></strong> <?php esc_html_e('las familias pueden retirar o dar su autorización desde el Área Familias. Dar la autorización es inmediato; retirarla queda «En revisión» hasta que la confirmas aquí (bloque «Retiradas pendientes de confirmar»), para que dé tiempo a avisar a los tutores. Si pasa el plazo, te llega un recordatorio cada día. Con «Cambiar» registras a mano lo que te digan en papel o por correo (siempre con el motivo), y ves el historial de cada alumno. Recuerda anotarlo también en Alexia.', 'area-profesores'); ?></p>
+    <?php endif; ?>
 </section>
 <?php endif; ?>
 

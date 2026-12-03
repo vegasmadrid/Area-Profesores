@@ -120,13 +120,30 @@ $ap_max = wp_date('Y-m-d', time() + Area_Profesores_Chat::MAX_DIAS_PROGRAMACION 
                             <div class="ap-com-chips">
                                 <?php foreach ($grupo['espacios'] as $e) : ?>
                                     <label class="ap-com-chip" title="<?php echo esc_attr($e['subtitulo']); ?>">
-                                        <input type="checkbox" name="espacios[]" value="<?php echo esc_attr($e['id']); ?>">
+                                        <input type="checkbox" name="espacios[]" value="<?php echo esc_attr($e['id']); ?>" data-curso="<?php echo esc_attr($e['curso']); ?>">
                                         <span><?php echo esc_html($e['titulo']); ?></span>
                                     </label>
                                 <?php endforeach; ?>
                             </div>
                         </fieldset>
                     <?php endforeach; ?>
+                </div>
+
+                <?php
+                // Protección de datos: pupils without image authorisation in each course,
+                // to warn before publishing a photo in their class space.
+                $ap_sin_foto = array();
+                foreach (Area_Profesores_Cursos::get_cursos() as $ap_ck => $ap_cc) {
+                    $ap_r = Area_Profesores_Proteccion::restringidos_curso($ap_ck);
+                    if ($ap_r) {
+                        $ap_sin_foto[$ap_ck] = array('label' => $ap_cc['label'], 'alumnos' => wp_list_pluck($ap_r, 'nombre'));
+                    }
+                }
+                ?>
+                <div class="ap-com-sinfoto" id="ap-com-sinfoto" hidden data-cursos="<?php echo esc_attr(wp_json_encode($ap_sin_foto)); ?>">
+                    <strong>📵 <?php esc_html_e('Ojo con la foto: en estas clases hay alumnos sin autorización de imagen', 'area-profesores'); ?></strong>
+                    <p><?php esc_html_e('Comprueba que no aparecen (ni se les reconoce) en la imagen antes de publicarla.', 'area-profesores'); ?></p>
+                    <ul></ul>
                 </div>
 
                 <!-- Cuándo -->

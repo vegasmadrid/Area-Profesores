@@ -478,6 +478,31 @@ class Area_Profesores_Matriculas {
     }
 
     /**
+     * Records the consents of the enrolment (image and AMPA) for a pupil.
+     * Image: "no" if the data-protection box or the 4th manifestation says no.
+     */
+    public static function registrar_consentimientos($alumno_id, $d, $referencia) {
+        $rg = isset($d['aceptaciones']['rgpd']) ? $d['aceptaciones']['rgpd'] : array();
+        $m4 = isset($d['aceptaciones']['manifestaciones']['m4']) ? $d['aceptaciones']['manifestaciones']['m4'] : '';
+        $email = isset($d['email_contacto']) ? $d['email_contacto'] : '';
+        $base = sprintf(__('Matrícula online %s', 'area-profesores'), $referencia);
+        $img = isset($rg['rgpd_imagenes']) ? $rg['rgpd_imagenes'] : '';
+        if ($img !== '' || $m4 !== '') {
+            $no = $img === 'no' || $m4 === 'no';
+            $det = $base . ' · ' . sprintf(__('Protección de datos: %1$s · Manifestación 4º: %2$s', 'area-profesores'),
+                $img === '' ? '—' : ($img === 'consiento' ? __('Consiento', 'area-profesores') : __('No consiento', 'area-profesores')),
+                $m4 === '' ? '—' : ($m4 === 'si' ? __('Autorizamos', 'area-profesores') : __('No autorizamos', 'area-profesores')));
+            if (self::imagenes_contradictorias($d)) {
+                $det .= ' · ' . __('Respuestas contradictorias: se toma la más restrictiva (no autoriza).', 'area-profesores');
+            }
+            Area_Profesores_Proteccion::registrar($alumno_id, 'imagen', $no ? 'no' : 'si', 'matricula', $det, $email);
+        }
+        if (isset($rg['rgpd_ampa']) && $rg['rgpd_ampa'] !== '') {
+            Area_Profesores_Proteccion::registrar($alumno_id, 'ampa', $rg['rgpd_ampa'] === 'no' ? 'no' : 'si', 'matricula', $base, $email);
+        }
+    }
+
+    /**
      * The image answers do not match (4º of the manifestations and the data-protection consent)?
      */
     public static function imagenes_contradictorias($d) {
@@ -1436,8 +1461,6 @@ class Area_Profesores_Matriculas {
         }
 
         // Pupils
-        $sin_imagen = (isset($d['aceptaciones']['manifestaciones']['m4']) && $d['aceptaciones']['manifestaciones']['m4'] === 'no')
-            || (isset($d['aceptaciones']['rgpd']['rgpd_imagenes']) && $d['aceptaciones']['rgpd']['rgpd_imagenes'] === 'no');
         $alumnos = array();
         $resumen = array();
         foreach ($d['alumnos'] as $i => $a) {
@@ -1445,9 +1468,6 @@ class Area_Profesores_Matriculas {
             $curso = Area_Profesores_Cursos::curso_de_nivel($a['nivel'], $grupo);
             $fecha = self::fecha_ingreso($m, $i);
             $notas = array(sprintf(__('Alta desde la matrícula online %s.', 'area-profesores'), $m['referencia']));
-            if ($sin_imagen) {
-                $notas[] = __('La familia NO autoriza el uso de su imagen (ver la solicitud de matrícula).', 'area-profesores');
-            }
             $aid = $A::guardar_alumno(array(
                 'nombre'                => self::nombre_alumno($a),
                 'email'                 => '',
@@ -1461,6 +1481,9 @@ class Area_Profesores_Matriculas {
             foreach ($familias as $fid) {
                 $A::vincular($aid, $fid, 'matricula');
             }
+            // Protección de datos: what the family marked in the enrolment is what counts
+            // (until they change it from the Área Familias).
+            self::registrar_consentimientos($aid, $d, $m['referencia']);
             $alumnos[] = (int) $aid;
             $c = Area_Profesores_Cursos::get_curso($curso);
             $resumen[] = self::nombre_alumno($a) . ' → ' . ($c ? $c['label'] : $curso) . ($fecha > $hoy ? ' · ' . sprintf(__('se incorpora el %s', 'area-profesores'), self::f($fecha)) : '');
