@@ -77,6 +77,11 @@ class Area_Profesores_API {
             'callback'            => array($this, 'get_familia'),
             'permission_callback' => array($this, 'check_key'),
         ));
+        register_rest_route(self::NS, '/familia/consentimientos', array(
+            'methods'             => 'POST',
+            'callback'            => array($this, 'post_familia_consentimientos'),
+            'permission_callback' => array($this, 'check_key'),
+        ));
         register_rest_route(self::NS, '/familia/datos', array(
             'methods'             => 'POST',
             'callback'            => array($this, 'post_familia_datos'),
@@ -136,6 +141,8 @@ class Area_Profesores_API {
                     'espacio'     => (!$pend && isset($espacios[$a['curso']])) ? $espacios[$a['curso']] : null,
                     'pendiente'   => $pend,
                     'incorporacion' => $pend && !empty($a['fecha_alta']) ? $a['fecha_alta'] : '',
+                    // Protección de datos: image and AMPA authorisations.
+                    'consentimientos' => Area_Profesores_Proteccion::para_familia($a['id']),
                 );
             }
         }
@@ -153,7 +160,11 @@ class Area_Profesores_API {
             );
         }
 
-        return array('encontrada' => true, 'familias' => $out, 'hijos' => array_values($hijos));
+        $pa = Area_Profesores_Proteccion::ajustes();
+        return array('encontrada' => true, 'familias' => $out, 'hijos' => array_values($hijos), 'proteccion' => array(
+            'plazo_dias' => (int) $pa['plazo_dias'],
+            'texto'      => (string) $pa['texto_familias'],
+        ));
     }
 
     public function get_familia(WP_REST_Request $request) {
@@ -235,6 +246,41 @@ class Area_Profesores_API {
         }
 
         return rest_ensure_response(array('ok' => true, 'cambios' => count($cambios), 'datos' => self::datos_familia($email)));
+    }
+
+    /**
+     * The family withdraws or gives an authorisation (image / AMPA) of a child.
+     * Body (JSON): email, alumno_id, tipo (imagen|ampa), accion (revocar|autorizar|anular), motivo.
+     * Withdrawing stays "En revisión" until Secretaría confirms it.
+     */
+    public function post_familia_consentimientos(WP_REST_Request $request) {
+        $A = 'Area_Profesores_Alumnos';
+        $email = $A::norm_email($request->get_param('email'));
+        $aid = absint($request->get_param('alumno_id'));
+        $ids = $email ? wp_list_pluck($A::familias_por_email($email), 'id') : array();
+        $propio = false;
+        foreach ($ids ? $A::alumnos_de_familias($ids) : array() as $lista) {
+            foreach ($lista as $a) {
+                if ((int) $a['id'] === $aid && in_array($a['estado'], array('alta', 'pendiente'), true)) {
+                    $propio = true;
+                }
+            }
+        }
+        if (!$propio) {
+            return new WP_Error('area_familia', __('Ese alumno no corresponde a esta cuenta.', 'area-profesores'), array('status' => 403));
+        }
+        $limite = 'ap_familia_cons_' . md5($email);
+        $n = (int) get_transient($limite);
+        if ($n >= 20) {
+            return new WP_Error('area_limite', __('Demasiados cambios seguidos. Inténtalo más tarde.', 'area-profesores'), array('status' => 429));
+        }
+        set_transient($limite, $n + 1, HOUR_IN_SECONDS);
+
+        $r = Area_Profesores_Proteccion::solicitud_familia($aid, sanitize_key((string) $request->get_param('tipo')), sanitize_key((string) $request->get_param('accion')), $email, (string) $request->get_param('motivo'));
+        if (is_wp_error($r)) {
+            return new WP_Error('area_proteccion', $r->get_error_message(), array('status' => 400));
+        }
+        return rest_ensure_response(array('ok' => true, 'mensaje' => $r['mensaje'], 'datos' => self::datos_familia($email)));
     }
 
     /**

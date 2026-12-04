@@ -48,6 +48,7 @@ class Area_Profesores_Alumnos {
             notas TEXT DEFAULT NULL,
             alergias_alimentarias TEXT DEFAULT NULL,
             alergias_otras TEXT DEFAULT NULL,
+            foto VARCHAR(80) NOT NULL DEFAULT '',
             creado DATETIME DEFAULT NULL,
             actualizado DATETIME DEFAULT NULL,
             PRIMARY KEY  (id),
@@ -490,6 +491,9 @@ class Area_Profesores_Alumnos {
     public static function borrar_alumno($id) {
         global $wpdb;
         $a = self::get_alumno($id);
+        if ($a) {
+            do_action('ap_alumno_borrado', $a); // e.g. its internal photo (Protección de datos)
+        }
         $wpdb->delete(self::t('alumno_familia'), array('alumno_id' => $id));
         $wpdb->delete(self::t('alumnos'), array('id' => $id));
         self::log('backend', 'alumno', $id, 'borrar', array('nombre' => $a ? $a['nombre'] : ''));
@@ -512,7 +516,8 @@ class Area_Profesores_Alumnos {
      * ------------------------------------------------------------------- */
 
     public static function es_secretaria($user_id) {
-        return get_user_meta($user_id, self::META_SECRETARIA, true) === '1';
+        // WordPress administrators can do everything Secretaría does (superadministrador).
+        return $user_id && (user_can($user_id, 'manage_options') || get_user_meta($user_id, self::META_SECRETARIA, true) === '1');
     }
 
     public static function get_secretaria_emails() {

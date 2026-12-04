@@ -82,7 +82,12 @@ class Area_Profesores_Cuentas {
 
     public static function tiene($user_id, $rol) {
         $r = self::roles();
-        return isset($r[$rol]) && get_user_meta($user_id, $r[$rol]['meta'], true) === '1';
+        if (!isset($r[$rol]) || !$user_id) {
+            return false;
+        }
+        // WordPress administrators are superadministradores of the Área: they can do
+        // everything every special account does (they do not receive its e-mails).
+        return user_can($user_id, 'manage_options') || get_user_meta($user_id, $r[$rol]['meta'], true) === '1';
     }
 
     /**
